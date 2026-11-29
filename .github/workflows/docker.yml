@@ -7,9 +7,68 @@ on:
   schedule:
     - cron: '0 10 * * 0'
   workflow_dispatch:
+    inputs:
+      force:
+        description: Build and push even if no packages have updates
+        type: boolean
+        default: false
 
 jobs:
+  # Scheduled and manual runs only rebuild when the published image has
+  # Ubuntu package updates; every build gets a new digest, so pushing
+  # an unchanged image would only churn the tags. Base image changes
+  # arrive as Renovate PRs, which always build.
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.apt.outputs.changed }}
+    steps:
+      - name: Check the published image for package updates
+        id: apt
+        env:
+          EVENT: ${{ github.event_name }}
+          FORCE: ${{ inputs.force }}
+          IMAGE: ghcr.io/jchonig/nut-cgi:latest
+        run: |
+          case "${EVENT}" in
+              schedule|workflow_dispatch)
+                  ;;
+              *)
+                  echo "changed=true" >> "${GITHUB_OUTPUT}"
+                  exit 0
+                  ;;
+          esac
+          if [ "${FORCE}" = "true" ]; then
+              echo "Forced build"
+              echo "changed=true" >> "${GITHUB_OUTPUT}"
+              exit 0
+          fi
+          # --error-on=any: apt-get update exits 0 when it can't fetch the
+          # indexes, which would look like "no updates"
+          if ! output=$(docker run --rm --platform linux/amd64 --entrypoint /bin/sh "${IMAGE}" \
+                               -c 'apt-get update -qq --error-on=any && apt list --upgradable 2>/dev/null'); then
+              echo "Unable to check ${IMAGE} for updates, building"
+              echo "changed=true" >> "${GITHUB_OUTPUT}"
+              exit 0
+          fi
+          # Drop the "Listing..." header
+          updates=$(printf '%s\n' "${output}" | sed 1d)
+          if [ -n "${updates}" ]; then
+              echo "Package updates:"
+              echo "${updates}"
+              echo "changed=true" >> "${GITHUB_OUTPUT}"
+          else
+              echo "No package updates in ${IMAGE}, skipping the build"
+              echo "changed=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+  # Pushes to Renovate's branches don't publish a branch image; the
+  # pull request run still builds the image without pushing it.
   build:
+    needs: check
+    if: >-
+      needs.check.outputs.changed == 'true' &&
+      !(github.event_name == 'push' && startsWith(github.ref, 'refs/heads/renovate/'))
     uses: jchonig/workflows/.github/workflows/docker-build.yml@main
     with:
       image_name: nut-cgi
