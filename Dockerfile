@@ -9,11 +9,12 @@ ENV \
 RUN \
 	echo "**** install packages ****" && \
 	apt-get update && \
+	apt-get upgrade -y && \
 	apt-get install -y --no-install-recommends \
 		fcgiwrap nut-cgi && \
 	echo "**** clean up ****" && \
 	apt-get clean && \
-	apt-get autoremove && \
+	apt-get autoremove -y && \
 	rm -rf /var/lib/apt/lists/*
 
 COPY root /
