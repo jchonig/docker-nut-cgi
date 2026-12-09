@@ -90,7 +90,7 @@ location /cgi-bin/nut/ {
   `lsiobase/ubuntu` images (pinned by digest, so each rebuild of it is
   a pull request) and GitHub Actions versions. CI builds those pull
   requests but doesn't publish an image for Renovate's branches.
-* The weekly build only builds and pushes when the published image has
+* The daily build only builds and pushes when the published image has
   Ubuntu package updates. Run the Build and Push workflow by hand with
   `force` to rebuild anyway.
 * A scan runs [Trivy](https://trivy.dev) daily, and after each build
