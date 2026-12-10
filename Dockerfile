@@ -17,6 +17,6 @@ RUN \
 	apt-get autoremove -y && \
 	rm -rf /var/lib/apt/lists/*
 
-COPY root /
+COPY --chmod=u=rwX,go=rX root /
 
 VOLUME ["/config/www/nut"]
