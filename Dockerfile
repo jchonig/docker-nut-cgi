@@ -17,6 +17,12 @@ RUN \
 	apt-get autoremove -y && \
 	rm -rf /var/lib/apt/lists/*
 
+# The ubuntu base image ships Canonical's pebble service manager
+# outside dpkg, so apt-get upgrade never updates it, and the scan
+# reports the Go vulnerabilities in its binary. The image runs s6
+# (/init), not pebble, so remove it.
+RUN rm -rf /usr/bin/pebble /var/lib/pebble
+
 COPY --chmod=u=rwX,go=rX root /
 
 VOLUME ["/config/www/nut"]
