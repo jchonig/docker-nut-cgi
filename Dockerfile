@@ -1,4 +1,4 @@
-FROM lsiobase/ubuntu:resolute@sha256:c3af49086564fc6014fcc09e9ca1eed3c6869d61d9c6dadffb6808ebce65b266
+FROM lsiobase/ubuntu:resolute@sha256:18482e8b0c807b3fbcf43194be124d1d08da1b02f5997c68f81fad30e77668e7
 
 ARG DEBIAN_FRONTEND=noninteractive
 
